@@ -38,11 +38,19 @@ Build the binary:
 go build -o gleet ./cmd/gleet
 ```
 
-Run integration tests (requires a running Elasticsearch instance with Fleet configured):
+Run integration tests (requires Docker or a running Elasticsearch instance with Fleet configured):
+
+```powershell
+# Windows (starts the Docker stack if not already up, keeps containers running afterward)
+.\scripts\test-integration.ps1
+```
 
 ```bash
-go test -tags=integration -race -v ./...
+# Linux / macOS / CI
+./scripts/test-integration.sh
 ```
+
+The Docker stack in `deploy/docker/docker-compose.yml` provisions Elasticsearch, Kibana, Fleet Server, two agents enrolled on a default Elasticsearch output policy (`gleet-policy-es`), and one agent enrolled on a Logstash output policy (`gleet-policy-logstash`). To switch between Elasticsearch 8.x and 9.x, set `ELASTIC_VERSION` (see `deploy/docker/.env.example`).
 
 ## Project Structure
 
