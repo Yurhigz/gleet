@@ -1,0 +1,19 @@
+# Binaries
+gleet
+gleet.exe
+*.exe
+*.test
+*.out
+
+# Go workspace / vendor
+vendor/
+
+# Coverage & temp
+coverage.out
+coverage.html
+.env
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
