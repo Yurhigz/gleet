@@ -14,3 +14,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Connection profile management (`internal/config`) supporting Elasticsearch 8.x/9.x, TLS modes (`system`, `custom_ca`, `mtls`, `insecure`), auth modes (`none`, `bearer`, `api_key`, `basic`), and secret resolution without cleartext storage (`keyring:` / `env:`).
 - Automated Docker Fleet test stack (`deploy/docker/`) with Elasticsearch, Kibana, Fleet Server, and 3 agents across `elasticsearch` and `logstash` output policies.
 - Integration test runner scripts (`scripts/test-integration.ps1`, `scripts/test-integration.sh`) with cluster-up detection and persistent containers, wired into GitHub Actions CI.
+- Direct Elasticsearch HTTP/TLS client (`internal/elastic`) supporting system CA, custom CA, mTLS, insecure mode, Bearer/APIKey/Basic auth, `Ping`, and `Search`.
