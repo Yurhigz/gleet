@@ -1,0 +1,26 @@
+{
+  "hits": {
+    "hits": [
+      {
+        "_id": "gleet-policy-es",
+        "_source": {
+          "id": "gleet-policy-es",
+          "name": "Default ES Policy",
+          "namespace": "default",
+          "revision": 3,
+          "data_output_id": "fleet-default-output"
+        }
+      },
+      {
+        "_id": "gleet-policy-logstash",
+        "_source": {
+          "id": "gleet-policy-logstash",
+          "name": "Logstash Pipeline Policy",
+          "namespace": "prod",
+          "revision": 2,
+          "data_output_id": "gleet-logstash-output"
+        }
+      }
+    ]
+  }
+}

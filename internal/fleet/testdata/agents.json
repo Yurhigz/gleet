@@ -1,0 +1,101 @@
+{
+  "hits": {
+    "hits": [
+      {
+        "_id": "agent-es-1",
+        "_source": {
+          "id": "agent-es-1",
+          "policy_id": "gleet-policy-es",
+          "active": true,
+          "status": "online",
+          "last_checkin": "2026-12-13T20:30:00Z",
+          "enrolled_at": "2026-12-10T10:00:00Z",
+          "local_metadata": {
+            "host": {
+              "hostname": "web-01.prod",
+              "ip": ["10.0.1.10", "192.168.1.10"],
+              "architecture": "x86_64"
+            },
+            "os": {
+              "full": "Ubuntu 24.04.1 LTS"
+            },
+            "elastic": {
+              "agent": {
+                "id": "agent-es-1",
+                "version": "8.17.0"
+              }
+            }
+          }
+        }
+      },
+      {
+        "_id": "agent-es-2",
+        "_source": {
+          "id": "agent-es-2",
+          "policy_id": "gleet-policy-es",
+          "active": true,
+          "status": "offline",
+          "last_checkin": "2026-12-13T19:45:00Z",
+          "enrolled_at": "2026-12-10T10:05:00Z",
+          "local_metadata": {
+            "host": {
+              "hostname": "web-02.prod",
+              "ip": ["10.0.1.11"],
+              "architecture": "x86_64"
+            },
+            "os": {
+              "full": "Debian 12"
+            },
+            "elastic": {
+              "agent": {
+                "id": "agent-es-2",
+                "version": "8.17.0"
+              }
+            }
+          }
+        }
+      },
+      {
+        "_id": "agent-ls-1",
+        "_source": {
+          "id": "agent-ls-1",
+          "policy_id": "gleet-policy-logstash",
+          "active": true,
+          "status": "online",
+          "last_checkin": "2026-12-13T20:00:00Z",
+          "enrolled_at": "2026-12-11T08:00:00Z",
+          "local_metadata": {
+            "host": {
+              "hostname": "worker-01.prod",
+              "ip": ["10.0.2.20"],
+              "architecture": "arm64"
+            },
+            "os": {
+              "full": "AlmaLinux 9.4"
+            },
+            "elastic": {
+              "agent": {
+                "id": "agent-ls-1",
+                "version": "8.17.0"
+              }
+            }
+          }
+        }
+      },
+      {
+        "_id": "agent-no-checkin",
+        "_source": {
+          "id": "agent-no-checkin",
+          "policy_id": "gleet-policy-logstash",
+          "active": false,
+          "status": "inactive",
+          "local_metadata": {
+            "host": {
+              "hostname": "orphan-01.prod"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

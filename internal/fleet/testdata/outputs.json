@@ -1,0 +1,24 @@
+{
+  "hits": {
+    "hits": [
+      {
+        "_id": "fleet-default-output",
+        "_source": {
+          "id": "fleet-default-output",
+          "name": "default",
+          "type": "elasticsearch",
+          "hosts": ["http://elasticsearch:9200"]
+        }
+      },
+      {
+        "_id": "gleet-logstash-output",
+        "_source": {
+          "id": "gleet-logstash-output",
+          "name": "gleet-logstash-output",
+          "type": "logstash",
+          "hosts": ["logstash:5044"]
+        }
+      }
+    ]
+  }
+}

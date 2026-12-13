@@ -15,3 +15,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Automated Docker Fleet test stack (`deploy/docker/`) with Elasticsearch, Kibana, Fleet Server, and 3 agents across `elasticsearch` and `logstash` output policies.
 - Integration test runner scripts (`scripts/test-integration.ps1`, `scripts/test-integration.sh`) with cluster-up detection and persistent containers, wired into GitHub Actions CI.
 - Direct Elasticsearch HTTP/TLS client (`internal/elastic`) supporting system CA, custom CA, mTLS, insecure mode, Bearer/APIKey/Basic auth, `Ping`, and `Search`.
+- Fleet domain service (`internal/fleet`) joining `.fleet-agents`, `.fleet-policies`, and `.fleet-outputs` with 1-hour `last_checkin` active evaluation, search, and output/policy filtering.
