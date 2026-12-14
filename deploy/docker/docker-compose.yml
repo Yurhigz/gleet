@@ -4,14 +4,14 @@ services:
     container_name: gleet-es
     environment:
       - discovery.type=single-node
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-changeme}
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
       - xpack.security.enabled=true
       - xpack.security.http.ssl.enabled=false
       - ES_JAVA_OPTS=-Xms512m -Xmx1g
     ports:
       - "${ES_PORT:-9200}:9200"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS -u elastic:${ELASTIC_PASSWORD:-changeme} http://localhost:9200/_cluster/health || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS -u elastic:${ELASTIC_PASSWORD} http://localhost:9200/_cluster/health || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -25,15 +25,21 @@ services:
       elasticsearch:
         condition: service_healthy
     environment:
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-changeme}
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
     entrypoint:
       - /bin/sh
       - -c
       - |
+        echo "[es-init] Setting kibana_system password..."
         curl -fsS -X POST -u "elastic:${ELASTIC_PASSWORD}" \
           -H "Content-Type: application/json" \
           -d "{\"password\":\"${ELASTIC_PASSWORD}\"}" \
           "http://elasticsearch:9200/_security/user/kibana_system/_password"
+        echo ""
+        echo "[es-init] Starting trial license (if eligible)..."
+        curl -sS -X POST -u "elastic:${ELASTIC_PASSWORD}" \
+          "http://elasticsearch:9200/_license/start_trial?acknowledge=true" || true
+        echo ""
 
   kibana:
     image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION:-8.17.0}
@@ -44,7 +50,7 @@ services:
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
       - ELASTICSEARCH_USERNAME=kibana_system
-      - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD:-changeme}
+      - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD}
       - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=${KIBANA_ENCRYPTION_KEY:-gleet-local-dev-encryption-key-32ch}
       - XPACK_FLEET_AGENTS_ELASTICSEARCH_HOSTS=["http://elasticsearch:9200"]
       - XPACK_FLEET_AGENTS_FLEET_SERVER_HOSTS=["http://fleet-server:8220"]
@@ -63,7 +69,7 @@ services:
       kibana:
         condition: service_healthy
     environment:
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-changeme}
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
     volumes:
       - ./fleet-setup.sh:/fleet-setup.sh:ro
       - fleet-tokens:/fleet-tokens
@@ -95,7 +101,7 @@ services:
         export FLEET_SERVER_SERVICE_TOKEN
         exec /usr/local/bin/docker-entrypoint -e
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8220/api/status || exit 1"]
+      test: ["CMD-SHELL", "curl -fsSk https://localhost:8220/api/status || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -108,7 +114,7 @@ services:
         condition: service_healthy
     environment:
       - FLEET_ENROLL=1
-      - FLEET_URL=http://fleet-server:8220
+      - FLEET_URL=https://fleet-server:8220
       - FLEET_INSECURE=true
     volumes:
       - fleet-tokens:/fleet-tokens:ro
@@ -128,7 +134,7 @@ services:
         condition: service_healthy
     environment:
       - FLEET_ENROLL=1
-      - FLEET_URL=http://fleet-server:8220
+      - FLEET_URL=https://fleet-server:8220
       - FLEET_INSECURE=true
     volumes:
       - fleet-tokens:/fleet-tokens:ro
@@ -148,7 +154,7 @@ services:
         condition: service_healthy
     environment:
       - FLEET_ENROLL=1
-      - FLEET_URL=http://fleet-server:8220
+      - FLEET_URL=https://fleet-server:8220
       - FLEET_INSECURE=true
     volumes:
       - fleet-tokens:/fleet-tokens:ro
