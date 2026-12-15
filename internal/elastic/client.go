@@ -38,7 +38,8 @@ type ClusterInfo struct {
 }
 
 type searchResponse struct {
-	Hits struct {
+	ScrollID string `json:"_scroll_id"`
+	Hits     struct {
 		Hits []struct {
 			ID     string          `json:"_id"`
 			Source json.RawMessage `json:"_source"`
@@ -117,8 +118,63 @@ func (c *Client) Ping(ctx context.Context) (ClusterInfo, error) {
 // Search executes POST /<index>/_search and returns the matched documents.
 // If query is nil, a default match_all query with size 1000 is sent.
 func (c *Client) Search(ctx context.Context, index string, query any) ([]SearchDocument, error) {
+	docs, _, err := c.searchPage(ctx, index, query, "")
+	return docs, err
+}
+
+// SearchAll retrieves all matching documents from index using the Elasticsearch Scroll API.
+// If batchSize <= 0, it defaults to 1000 documents per page.
+func (c *Client) SearchAll(ctx context.Context, index string, query any, batchSize int) ([]SearchDocument, error) {
+	if batchSize <= 0 {
+		batchSize = 1000
+	}
+	if query == nil {
+		query = map[string]any{
+			"size": batchSize,
+			"query": map[string]any{
+				"match_all": map[string]any{},
+			},
+		}
+	}
+
+	docs, scrollID, err := c.searchPage(ctx, index, query, "1m")
+	if err != nil {
+		return nil, err
+	}
+	if scrollID != "" {
+		defer c.clearScroll(scrollID)
+	}
+
+	all := make([]SearchDocument, 0, len(docs))
+	all = append(all, docs...)
+
+	// Stop early if the first page already returned fewer hits than batchSize.
+	if len(docs) < batchSize || scrollID == "" {
+		return all, nil
+	}
+
+	for {
+		nextDocs, nextScrollID, err := c.scrollNext(ctx, scrollID, "1m")
+		if err != nil {
+			return nil, err
+		}
+		if nextScrollID != "" {
+			scrollID = nextScrollID
+		}
+		if len(nextDocs) == 0 {
+			break
+		}
+		all = append(all, nextDocs...)
+		if len(nextDocs) < batchSize {
+			break
+		}
+	}
+	return all, nil
+}
+
+func (c *Client) searchPage(ctx context.Context, index string, query any, scroll string) ([]SearchDocument, string, error) {
 	if strings.TrimSpace(index) == "" {
-		return nil, errors.New("index name is required")
+		return nil, "", errors.New("index name is required")
 	}
 
 	if query == nil {
@@ -132,23 +188,62 @@ func (c *Client) Search(ctx context.Context, index string, query any) ([]SearchD
 
 	payload, err := json.Marshal(query)
 	if err != nil {
-		return nil, fmt.Errorf("encode search query: %w", err)
+		return nil, "", fmt.Errorf("encode search query: %w", err)
 	}
 
 	path := fmt.Sprintf("/%s/_search", strings.TrimPrefix(index, "/"))
+	if scroll != "" {
+		path += "?scroll=" + scroll
+	}
 	req, err := c.newRequest(ctx, http.MethodPost, path, bytes.NewReader(payload))
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
+	return c.decodeSearchResponse(req)
+}
+
+func (c *Client) scrollNext(ctx context.Context, scrollID, scroll string) ([]SearchDocument, string, error) {
+	payload, err := json.Marshal(map[string]string{
+		"scroll":    scroll,
+		"scroll_id": scrollID,
+	})
+	if err != nil {
+		return nil, "", fmt.Errorf("encode scroll request: %w", err)
+	}
+
+	req, err := c.newRequest(ctx, http.MethodPost, "/_search/scroll", bytes.NewReader(payload))
+	if err != nil {
+		return nil, "", err
+	}
+	return c.decodeSearchResponse(req)
+}
+
+func (c *Client) clearScroll(scrollID string) {
+	payload, err := json.Marshal(map[string][]string{
+		"scroll_id": {scrollID},
+	})
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	req, err := c.newRequest(ctx, http.MethodDelete, "/_search/scroll", bytes.NewReader(payload))
+	if err != nil {
+		return
+	}
+	_, _ = c.do(req)
+}
+
+func (c *Client) decodeSearchResponse(req *http.Request) ([]SearchDocument, string, error) {
 	body, err := c.do(req)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
 	var resp searchResponse
 	if err := json.Unmarshal(body, &resp); err != nil {
-		return nil, fmt.Errorf("decode search response: %w", err)
+		return nil, "", fmt.Errorf("decode search response: %w", err)
 	}
 
 	docs := make([]SearchDocument, 0, len(resp.Hits.Hits))
@@ -158,7 +253,7 @@ func (c *Client) Search(ctx context.Context, index string, query any) ([]SearchD
 			Source: hit.Source,
 		})
 	}
-	return docs, nil
+	return docs, resp.ScrollID, nil
 }
 
 func (c *Client) newRequest(ctx context.Context, method, path string, body io.Reader) (*http.Request, error) {

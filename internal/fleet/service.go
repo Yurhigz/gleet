@@ -16,7 +16,7 @@ import (
 // SearchClient abstracts the Elasticsearch operations needed by the Fleet service.
 type SearchClient interface {
 	Adapter() elastic.VersionAdapter
-	Search(ctx context.Context, index string, query any) ([]elastic.SearchDocument, error)
+	SearchAll(ctx context.Context, index string, query any, batchSize int) ([]elastic.SearchDocument, error)
 }
 
 // Service fetches Fleet agents, policies, and outputs from Elasticsearch and joins them.
@@ -42,12 +42,12 @@ func NewService(client SearchClient, activeThreshold time.Duration) *Service {
 func (s *Service) FetchSnapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 	adapter := s.client.Adapter()
 
-	agentDocs, err := s.client.Search(ctx, adapter.AgentsIndex(), nil)
+	agentDocs, err := s.client.SearchAll(ctx, adapter.AgentsIndex(), nil, 1000)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("search %s: %w", adapter.AgentsIndex(), err)
 	}
 
-	policyDocs, err := s.client.Search(ctx, adapter.PoliciesIndex(), nil)
+	policyDocs, err := s.client.SearchAll(ctx, adapter.PoliciesIndex(), nil, 1000)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("search %s: %w", adapter.PoliciesIndex(), err)
 	}
@@ -93,7 +93,7 @@ func (s *Service) FetchSnapshot(ctx context.Context, now time.Time) (Snapshot, e
 }
 
 func (s *Service) fetchOutputs(ctx context.Context, index string) (map[string]OutputDocument, error) {
-	docs, err := s.client.Search(ctx, index, nil)
+	docs, err := s.client.SearchAll(ctx, index, nil, 1000)
 	if err != nil {
 		var apiErr *elastic.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {

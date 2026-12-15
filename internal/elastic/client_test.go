@@ -155,6 +155,68 @@ func TestClientSearchAndAPIError(t *testing.T) {
 	}
 }
 
+func TestClientSearchAllWithScroll(t *testing.T) {
+	scrollCleared := false
+	page := 0
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/.fleet-agents/_search":
+			if r.URL.Query().Get("scroll") != "1m" {
+				t.Errorf("expected scroll=1m, got %q", r.URL.Query().Get("scroll"))
+			}
+			_, _ = w.Write([]byte(`{
+				"_scroll_id": "scroll-1",
+				"hits": {"hits": [
+					{"_id": "a1", "_source": {"id": "a1"}},
+					{"_id": "a2", "_source": {"id": "a2"}}
+				]}
+			}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/_search/scroll":
+			page++
+			if page == 1 {
+				_, _ = w.Write([]byte(`{
+					"_scroll_id": "scroll-2",
+					"hits": {"hits": [
+						{"_id": "a3", "_source": {"id": "a3"}}
+					]}
+				}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"_scroll_id": "scroll-2", "hits": {"hits": []}}`))
+		case r.Method == http.MethodDelete && r.URL.Path == "/_search/scroll":
+			scrollCleared = true
+			_, _ = w.Write([]byte(`{"succeeded":true}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	client, err := NewClient(config.Profile{
+		Name:      "scroll-test",
+		Host:      srv.URL,
+		ESVersion: config.ESVersion8,
+		TLS:       config.TLSConfig{Mode: config.TLSModeSystem},
+		Auth:      config.AuthConfig{Type: config.AuthNone},
+	}, "")
+	if err != nil {
+		t.Fatalf("NewClient() failed: %v", err)
+	}
+
+	docs, err := client.SearchAll(context.Background(), ".fleet-agents", nil, 2)
+	if err != nil {
+		t.Fatalf("SearchAll() failed: %v", err)
+	}
+	if len(docs) != 3 {
+		t.Fatalf("len(docs) = %d, want 3", len(docs))
+	}
+	if !scrollCleared {
+		t.Error("expected DELETE /_search/scroll to be called")
+	}
+}
+
 func TestClientTLSModes(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"cluster_name":"tls-cluster","version":{"number":"8.17.0"}}`))
