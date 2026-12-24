@@ -27,6 +27,11 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Install Fyne system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev
+
       - name: Run go vet
         run: go vet ./...
 
@@ -34,7 +39,7 @@ jobs:
         run: go test -race -v ./...
 
       - name: Build binary
-        run: go build -v ./cmd/gleet
+        run: go build -v -o gleet ./cmd
 
   integration:
     name: Integration Tests
@@ -48,6 +53,11 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+
+      - name: Install Fyne system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev
 
       - name: Run integration tests
         run: chmod +x scripts/test-integration.sh && ./scripts/test-integration.sh
