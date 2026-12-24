@@ -18,3 +18,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fleet domain service (`internal/fleet`) joining `.fleet-agents`, `.fleet-policies`, and `.fleet-outputs` with 1-hour `last_checkin` active evaluation, search, and output/policy filtering.
 - Terminal UI (`internal/tui`) with connection profile form, agents list and detail inspector, live search, status/output/policy filters, periodic polling, and mouse-clickable refresh control.
 - Elasticsearch Scroll API pagination (`SearchAll`) in `internal/elastic` and `internal/fleet` to support clusters with 10k-20k+ Fleet agents.
+- Desktop GUI (`internal/gui`) built with Fyne (`fyne.io/fyne/v2`) as the default entrypoint, featuring connection profile management, Fleet agents table with detail inspector, live search, status/output/policy filters, manual refresh, and periodic polling. The legacy terminal UI remains accessible via `--tui`.

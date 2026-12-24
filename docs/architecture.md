@@ -2,11 +2,12 @@
 
 This document records the technical decisions made for Gleet and their rationale.
 
-## 1. Terminal User Interface: Bubble Tea and Lipgloss
+## 1. Dual User Interface: Fyne Desktop GUI and Bubble Tea TUI
 
-Gleet uses `charmbracelet/bubbletea`, `charmbracelet/lipgloss`, and `charmbracelet/bubbles`.
+Gleet launches a standalone desktop window powered by `fyne.io/fyne/v2` by default (`--gui`), and retains the terminal interface powered by `charmbracelet/bubbletea`, `charmbracelet/lipgloss`, and `charmbracelet/bubbles` (`--tui`).
 
-- **Rationale**: The Elm architecture (`Model`, `Update`, `View`) keeps state transitions pure and unit-testable without spawning a terminal. `lipgloss` provides structured color styling, and `bubbletea` supports mouse events so the user can trigger a manual refresh either by clicking the refresh control or via keyboard shortcut.
+- **Rationale**: Both UIs share the exact same UI-agnostic packages (`internal/config`, `internal/elastic`, `internal/fleet`). Fyne provides a native, cross-platform desktop window with selectable text, tables, and dialogs, while keeping headless unit testing possible via `fyne.io/fyne/v2/test`. Bubble Tea remains available for SSH/headless terminal workflows.
+- **Note**: Fyne requires CGO (`CGO_ENABLED=1`) and platform C/GL headers (`gcc libgl1-mesa-dev xorg-dev` on Linux, MinGW-w64 GCC on Windows).
 
 ## 2. Direct Elasticsearch HTTP Client
 

@@ -1,6 +1,6 @@
 # Gleet
 
-Gleet is a terminal user interface (TUI) written in Go for inspecting and filtering Elasticsearch Fleet Agents directly through the Elasticsearch API, without requiring Kibana.
+Gleet is a Go desktop application (Fyne) with an optional terminal UI (`--tui`) for inspecting and filtering Elasticsearch Fleet Agents directly through the Elasticsearch API, without requiring Kibana.
 
 ## Features
 
@@ -16,6 +16,9 @@ Gleet is a terminal user interface (TUI) written in Go for inspecting and filter
 ## Prerequisites
 
 - Go 1.26 or later
+- CGO enabled (`CGO_ENABLED=1`) with a C compiler (required by Fyne):
+  - Windows: MinGW-w64 (e.g. MSYS2 `gcc`) in `PATH`
+  - Linux: `gcc libgl1-mesa-dev xorg-dev`
 - Access to an Elasticsearch 8.x or 9.x cluster with Fleet indices (`.fleet-agents`, `.fleet-policies`) for live usage and integration tests
 
 ## Build and Test
@@ -35,7 +38,14 @@ go vet ./...
 Build the binary:
 
 ```bash
-go build -o gleet ./cmd/gleet
+go build -o gleet ./cmd
+```
+
+Run the desktop GUI (default) or the terminal UI:
+
+```bash
+./gleet        # or ./gleet --gui
+./gleet --tui
 ```
 
 Run integration tests (requires Docker or a running Elasticsearch instance with Fleet configured):
@@ -57,9 +67,9 @@ The Docker stack in `deploy/docker/docker-compose.yml` provisions Elasticsearch,
 ```text
 .
 ├── .github/workflows/ci.yml   # CI pipeline (vet, unit tests, build, manual integration)
-├── cmd/gleet/                 # Application entrypoint
+├── cmd/                       # Application entrypoint (--gui default, --tui optional)
 ├── docs/                      # Architecture and usage documentation
-├── internal/                  # Application packages (config, elastic, fleet, tui)
+├── internal/                  # Application packages (config, elastic, fleet, gui, tui)
 ├── CHANGELOG.md               # Release and change history
 └── README.md
 ```
