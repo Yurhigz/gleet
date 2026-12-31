@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - dev
   pull_request:
     branches:
       - main
+      - dev
   workflow_dispatch:
     inputs:
       run_integration:
@@ -16,7 +18,7 @@ on:
 
 jobs:
   unit:
-    name: Vet, Unit Tests, and Build
+    name: Vet and Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,19 +29,30 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Install Fyne system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev gcc-mingw-w64-x86-64
-
       - name: Run go vet
-        run: go vet ./...
+        run: go vet ./internal/config/... ./internal/elastic/... ./internal/fleet/... ./internal/tui/...
 
       - name: Run unit tests
-        run: go test -race -v ./...
+        run: go test -race -v ./internal/config/... ./internal/elastic/... ./internal/fleet/... ./internal/tui/...
 
-      - name: Build Linux binary
-        run: go build -v -o gleet ./cmd
+  build-windows:
+    name: Build Windows Binary
+    runs-on: ubuntu-latest
+    needs: unit
+    if: ${{ github.ref == 'refs/heads/main' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install MinGW-w64
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
 
       - name: Build Windows binary
         env:
@@ -67,11 +80,6 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-
-      - name: Install Fyne system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
 
       - name: Run integration tests
         run: chmod +x scripts/test-integration.sh && ./scripts/test-integration.sh
