@@ -30,7 +30,7 @@ jobs:
       - name: Install Fyne system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev gcc-mingw-w64-x86-64
 
       - name: Run go vet
         run: go vet ./...
@@ -38,8 +38,22 @@ jobs:
       - name: Run unit tests
         run: go test -race -v ./...
 
-      - name: Build binary
+      - name: Build Linux binary
         run: go build -v -o gleet ./cmd
+
+      - name: Build Windows binary
+        env:
+          CGO_ENABLED: "1"
+          GOOS: windows
+          GOARCH: amd64
+          CC: x86_64-w64-mingw32-gcc
+        run: go build -v -o gleet.exe ./cmd
+
+      - name: Upload Windows binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gleet-windows-amd64
+          path: gleet.exe
 
   integration:
     name: Integration Tests
@@ -57,7 +71,7 @@ jobs:
       - name: Install Fyne system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
 
       - name: Run integration tests
         run: chmod +x scripts/test-integration.sh && ./scripts/test-integration.sh
